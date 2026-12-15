@@ -18,9 +18,9 @@ Jika PostgreSQL berjalan di container (`compose.postgresql.yml`), lihat bagian
 | **Format Backup** | Custom Archive Compressed (`-Fc`) via `pg_dump` sebagai user `postgres` |
 | **Yang dikecualikan** | Isi tabel cache ACS UNLOGGED (`acs_device_parameters`, `acs_unsupported_paths`); strukturnya tetap ikut |
 | **Penyimpanan Lokal** | `/var/backups/radbill/daily/` (Retensi: 7 hari) |
-| **Penyimpanan Cloud** | Cloudflare R2 (S3-Compatible), dienkripsi dengan `rclone crypt` |
+| **Penyimpanan Cloud** | Cloudflare R2 (S3-Compatible), bucket privat tanpa enkripsi tambahan |
 | **Bucket / Folder R2** | `<NAMA_BUCKET>` / `radbill/` |
-| **Remote rclone** | `r2` (akses R2) dan `r2crypt` (enkripsi di atas `r2`) |
+| **Remote rclone** | `r2` |
 | **Yang di-backup** | Database `radbill` + konfigurasi `/etc/radbill` + data `/var/lib/radbill` |
 | **Jadwal Eksekusi** | Crontab harian pukul 02:00 |
 | **File Script** | `/usr/local/sbin/radbill-backup-db.sh` |
@@ -45,8 +45,8 @@ flowchart TD
     B --> C[pg_dump -Fc --no-unlogged-table-data radbill]
     C --> D[Simpan ke /var/backups/radbill/daily/*.dump]
     B --> E[tar /etc/radbill + /var/lib/radbill]
-    D --> F[rclone copy ke r2crypt:db]
-    E --> G[rclone copy ke r2crypt:files]
+    D --> F[rclone copy ke r2:BUCKET/radbill/db]
+    E --> G[rclone copy ke r2:BUCKET/radbill/files]
     F --> H[Rotasi Lokal: Hapus file > 7 hari]
     G --> H
     H --> I[Rotasi R2: Hapus objek > 30 hari]
@@ -80,7 +80,17 @@ sudo -u postgres psql -Atc "SHOW server_version;"
 
 ### C. Konfigurasi Rclone (`/root/.config/rclone/rclone.conf`)
 
-Jalankan `rclone config` sebagai `root`, atau tulis langsung file berikut:
+Jalankan `rclone config` sebagai `root`, atau tulis langsung file berikut. Jika folder
+belum ada (nano menampilkan `Directory '/root/.config/rclone' does not exist`), buat
+dulu foldernya:
+
+```bash
+mkdir -p /root/.config/rclone
+chmod 700 /root/.config/rclone
+nano /root/.config/rclone/rclone.conf
+```
+
+Isi file:
 
 ```ini
 [r2]
@@ -98,37 +108,29 @@ no_check_bucket = true
 > **Object Read & Write** (bukan Admin) agar rclone tidak ditolak saat mencoba menjalankan
 > operasi `CreateBucket`.
 
-Lalu tambahkan remote terenkripsi `r2crypt` di atas `r2` menggunakan `rclone config`:
-
-```text
-n) New remote
-name> r2crypt
-Storage> crypt
-remote> r2:<NAMA_BUCKET>/radbill
-filename_encryption> standard
-directory_name_encryption> true
-Password> (pilih y lalu ketik password yang kuat)
-Salt password> (pilih y lalu ketik password kedua)
-```
-
 Batasi izin file konfigurasi:
 
 ```bash
 chmod 600 /root/.config/rclone/rclone.conf
 ```
 
-> **PENTING — simpan password `r2crypt` di luar server.**
-> Backup berisi data pelanggan, hash password, dan `radbill.env` yang memuat
-> `JWT_SECRET` serta `CREDENTIAL_ENCRYPTION_KEY`. Karena itu semua isi R2 dienkripsi.
-> Jika server hilang dan dua password crypt tidak dicatat di tempat lain
-> (password manager, brankas), **backup di R2 tidak dapat dibuka sama sekali**.
+> **PENTING — jaga kerahasiaan access key R2.**
+> Backup disimpan di R2 **tanpa enkripsi**. Isinya data pelanggan dan `radbill.env`
+> yang memuat `JWT_SECRET` serta `CREDENTIAL_ENCRYPTION_KEY`. Siapa pun yang memegang
+> access key R2 dapat mengunduh dan membaca backup. Karena itu:
+> - buat token R2 khusus backup, hanya untuk bucket ini (jangan token Admin);
+> - jangan bagikan `rclone.conf` atau token tersebut;
+> - jika token bocor, segera hapus/rotasi token di dashboard Cloudflare.
 
-Uji koneksi:
+Uji koneksi (ganti `<NAMA_BUCKET>` dengan nama bucket Anda, misalnya `radbill3`):
 
 ```bash
-rclone lsd r2:<NAMA_BUCKET>
-rclone mkdir r2crypt:db
-rclone ls r2crypt:
+rclone lsd r2:
+echo test > /tmp/coba.txt
+rclone copy /tmp/coba.txt r2:<NAMA_BUCKET>/radbill/db
+rclone ls r2:<NAMA_BUCKET>/radbill
+rclone delete r2:<NAMA_BUCKET>/radbill/db/coba.txt
+rm /tmp/coba.txt
 ```
 
 ### D. Tabel ACS yang Tidak Ikut Backup
@@ -178,7 +180,7 @@ BACKUP_DIR="/var/backups/radbill/daily"
 DATE=$(date +"%Y-%m-%d_%H%M%S")
 DB_FILE="${BACKUP_DIR}/${DB_NAME}_${DATE}.dump"
 FILES_FILE="${BACKUP_DIR}/${DB_NAME}-files_${DATE}.tar.gz"
-R2_REMOTE="r2crypt:"
+R2_REMOTE="r2:<NAMA_BUCKET>/radbill/"   # garis miring di akhir wajib ada
 LOCAL_RETENTION_DAYS=7   # Hapus backup di server lokal jika > 7 hari
 R2_RETENTION_DAYS=30     # Hapus backup di Cloudflare R2 jika > 30 hari
 LOCK_FILE="/run/radbill-backup-db.lock"
@@ -215,7 +217,7 @@ tar -czf "${FILES_FILE}" --ignore-failed-read /etc/radbill /var/lib/radbill
 chmod 0600 "${FILES_FILE}"
 echo "[$(date)] Arsip file berhasil: ${FILES_FILE} ($(du -h "${FILES_FILE}" | cut -f1))"
 
-# 4. Upload ke Cloudflare R2 (terenkripsi)
+# 4. Upload ke Cloudflare R2
 echo "[$(date)] Mengunggah ke Cloudflare R2..."
 rclone copy "${DB_FILE}" "${R2_REMOTE}db"
 rclone copy "${FILES_FILE}" "${R2_REMOTE}files"
@@ -313,20 +315,19 @@ Jika server rusak total atau data lokal sudah terhapus:
    (atau lebih baru) dengan versi saat backup dibuat. Installer akan membuat user
    `radbill`, role dan database `radbill`, serta service systemd.
 
-2. **Pasang rclone dan pulihkan konfigurasi `r2` + `r2crypt`** (bagian 3.C) dengan
-   access key R2 dan **dua password crypt yang sama** seperti server lama.
+2. **Pasang rclone dan buat ulang remote `r2`** (bagian 3.C) dengan access key R2.
 
 3. **Lihat daftar file yang tersimpan di R2:**
    ```bash
-   rclone ls r2crypt:db
-   rclone ls r2crypt:files
+   rclone ls r2:<NAMA_BUCKET>/radbill/db
+   rclone ls r2:<NAMA_BUCKET>/radbill/files
    ```
 
 4. **Unduh file backup yang diinginkan:**
    ```bash
    sudo mkdir -p /root/restore
-   rclone copy r2crypt:db/<NAMA_FILE>.dump /root/restore/
-   rclone copy r2crypt:files/<NAMA_FILE_FILES>.tar.gz /root/restore/
+   rclone copy r2:<NAMA_BUCKET>/radbill/db/<NAMA_FILE>.dump /root/restore/
+   rclone copy r2:<NAMA_BUCKET>/radbill/files/<NAMA_FILE_FILES>.tar.gz /root/restore/
    ```
 
 5. **Hentikan service RadBill:**
@@ -406,10 +407,10 @@ sudo -u postgres dropdb radbill_restore_test
 ### Memeriksa Kuota / File di Cloudflare R2
 ```bash
 # Cek daftar file (nama asli, sudah didekripsi)
-rclone ls r2crypt:
+rclone ls r2:<NAMA_BUCKET>/radbill
 
 # Cek total ukuran storage yang terpakai
-rclone size r2crypt:
+rclone size r2:<NAMA_BUCKET>/radbill
 ```
 
 ### Masalah Umum
@@ -419,7 +420,7 @@ rclone size r2crypt:
 | `pg_dump: error: server version mismatch` | Versi `pg_dump` lebih lama dari server. Pasang `postgresql-client` versi yang sesuai. |
 | `AccessDenied` saat `rclone copy` | Token R2 tidak punya izin ke bucket, atau `no_check_bucket = true` belum diset. |
 | `Backup lain masih berjalan` | Proses sebelumnya masih jalan atau macet. Cek `ps aux \| grep radbill-backup`. |
-| File di R2 namanya acak | Normal: itu hasil enkripsi. Selalu akses melalui `r2crypt:`, bukan `r2:`. |
+| File masuk ke folder lokal, bukan ke R2 | `R2_REMOTE` tidak diawali `r2:`. Pastikan formatnya `r2:<NAMA_BUCKET>/radbill/`. |
 | Disk penuh | Kurangi `LOCAL_RETENTION_DAYS`, atau hapus backup Updater lama di `/var/backups/radbill/`. |
 
 ---
