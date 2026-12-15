@@ -291,9 +291,16 @@ Entri crontab pada user `root` (`sudo crontab -e`):
 > berjalan pada pukul 02:00 dini hari WIB.
 
 > **Catatan Log:**
-> `/var/log/radbill/` ikut dirotasi oleh `radbill-logrotate.timer` hanya jika pola file
-> di `/etc/radbill/logrotate.conf` mencakup `backup-db.log`. Jika tidak, tambahkan
-> entri logrotate sendiri agar log tidak terus membesar.
+> Log backup tidak perlu dibersihkan manual. Installer sudah memasang
+> `radbill-logrotate.timer` dengan aturan `/var/log/radbill/*.log` di
+> `/etc/radbill/logrotate.conf`, sehingga `backup-db.log` ikut dipotong, dikompres,
+> dan log lama dihapus otomatis bersama log RadBill lainnya. Cek dengan:
+>
+> ```bash
+> head -1 /etc/radbill/logrotate.conf
+> ```
+>
+> Hasilnya harus `/var/log/radbill/*.log {`.
 
 ---
 
