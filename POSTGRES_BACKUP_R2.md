@@ -60,8 +60,24 @@ flowchart TD
 ### A. Persiapan Paket
 
 ```bash
-sudo apt install -y rclone postgresql-client
+sudo apt install -y postgresql-client curl
 ```
+
+**Pasang rclone dari situs resmi, bukan dari `apt`.** Paket `rclone` di repo Ubuntu
+tertinggal jauh (misalnya v1.60 di Ubuntu 26.04) dan menghasilkan error
+`NotImplemented: Not Implemented (501)` saat upload ke R2. Untuk server ARM64
+(Armbian/Orange Pi/STB):
+
+```bash
+sudo apt remove -y rclone        # jika sebelumnya terpasang dari apt
+cd /tmp
+curl -fLO https://downloads.rclone.org/rclone-current-linux-arm64.deb
+sudo dpkg -i rclone-current-linux-arm64.deb
+rm rclone-current-linux-arm64.deb
+rclone version
+```
+
+Untuk server x86_64, ganti `arm64` menjadi `amd64`. Versi yang sudah diuji: v1.76.1.
 
 `postgresql-client` biasanya sudah terpasang oleh Installer. Pastikan versi `pg_dump`
 sama atau lebih baru dari versi server PostgreSQL:
@@ -96,6 +112,7 @@ Isi file:
 [r2]
 type = s3
 provider = Cloudflare
+region = auto
 access_key_id = <R2_ACCESS_KEY_ID>
 secret_access_key = <R2_SECRET_ACCESS_KEY>
 endpoint = https://<ACCOUNT_ID>.r2.cloudflarestorage.com
@@ -125,13 +142,18 @@ chmod 600 /root/.config/rclone/rclone.conf
 Uji koneksi (ganti `<NAMA_BUCKET>` dengan nama bucket Anda, misalnya `radbill3`):
 
 ```bash
-rclone lsd r2:
 echo test > /tmp/coba.txt
 rclone copy /tmp/coba.txt r2:<NAMA_BUCKET>/radbill/db
 rclone ls r2:<NAMA_BUCKET>/radbill
 rclone delete r2:<NAMA_BUCKET>/radbill/db/coba.txt
 rm /tmp/coba.txt
 ```
+
+Jika `rclone ls` menampilkan `db/coba.txt`, koneksi sudah benar.
+
+> **Catatan:** `rclone lsd r2:` (melihat daftar semua bucket) akan gagal dengan
+> `AccessDenied 403` bila token hanya diberi akses ke satu bucket. Ini normal dan
+> justru lebih aman; script backup tidak membutuhkan izin tersebut.
 
 ### D. Tabel ACS yang Tidak Ikut Backup
 
@@ -193,21 +215,27 @@ if ! flock -n 9; then
     exit 1
 fi
 
-# 1. Siapkan folder backup lokal (hanya root dan postgres yang boleh membaca)
+# 1. Siapkan folder backup lokal (hanya root yang boleh membaca)
 mkdir -p "${BACKUP_DIR}"
-chown postgres:postgres "${BACKUP_DIR}"
-chmod 0750 "${BACKUP_DIR}"
+chown root:root "${BACKUP_DIR}"
+chmod 0700 "${BACKUP_DIR}"
+umask 077
 
 echo "[$(date)] Memulai backup database: ${DB_NAME}..."
 
-# 2. Dump database sebagai user postgres (peer auth, tanpa password)
+# 2. Dump database sebagai user postgres (peer auth, tanpa password).
+#    pg_dump menulis ke stdout dan file dibuat oleh root, karena user postgres
+#    tidak punya akses ke /var/backups/radbill (folder milik root).
 #    --no-unlogged-table-data: isi tabel cache ACS (acs_device_parameters,
 #    acs_unsupported_paths) tidak ikut, hanya strukturnya. Cache dibaca ulang
 #    dari modem pada Inform berikutnya.
-runuser -u postgres -- pg_dump -Fc --no-unlogged-table-data -d "${DB_NAME}" -f "${DB_FILE}"
+#    Dump ditulis ke .part dulu agar file setengah jadi tidak dianggap backup valid.
+trap 'rm -f "${DB_FILE}.part"' EXIT
+runuser -u postgres -- pg_dump -Fc --no-unlogged-table-data -d "${DB_NAME}" > "${DB_FILE}.part"
 
-# Validasi: file dump harus bisa dibaca pg_restore
-runuser -u postgres -- pg_restore --list "${DB_FILE}" > /dev/null
+# Validasi: file dump harus bisa dibaca pg_restore (tanpa koneksi database)
+pg_restore --list "${DB_FILE}.part" > /dev/null
+mv "${DB_FILE}.part" "${DB_FILE}"
 echo "[$(date)] Backup database berhasil: ${DB_FILE} ($(du -h "${DB_FILE}" | cut -f1))"
 
 # 3. Arsipkan konfigurasi dan data file aplikasi
@@ -297,7 +325,7 @@ fleksibel menggunakan utility bawaan `pg_restore`.
 
 3. Jalankan restore:
    ```bash
-   sudo -u postgres pg_restore --clean --if-exists -d radbill /var/backups/radbill/daily/<NAMA_FILE>.dump
+   sudo -u postgres pg_restore --clean --if-exists -d radbill < /var/backups/radbill/daily/<NAMA_FILE>.dump
    ```
 
 4. Jalankan kembali service:
@@ -347,9 +375,7 @@ Jika server rusak total atau data lokal sudah terhapus:
 
 7. **Restore database:**
    ```bash
-   sudo cp /root/restore/<NAMA_FILE>.dump /tmp/
-   sudo chown postgres /tmp/<NAMA_FILE>.dump
-   sudo -u postgres pg_restore --clean --if-exists -d radbill /tmp/<NAMA_FILE>.dump
+   sudo -u postgres pg_restore --clean --if-exists -d radbill < /root/restore/<NAMA_FILE>.dump
    ```
 
 8. **Jalankan service dan verifikasi:**
@@ -364,7 +390,7 @@ Jika server rusak total atau data lokal sudah terhapus:
 
 9. **Bersihkan file sementara:**
    ```bash
-   sudo rm -rf /root/restore /tmp/<NAMA_FILE>.dump
+   sudo rm -rf /root/restore
    ```
 
 > **Penjelasan opsi `pg_restore`:**
@@ -399,7 +425,7 @@ Backup yang tidak pernah diuji belum tentu bisa dipulihkan. Uji ke database seme
 tanpa mengganggu produksi:
 ```bash
 sudo -u postgres createdb radbill_restore_test
-sudo -u postgres pg_restore -d radbill_restore_test --no-owner /var/backups/radbill/daily/<NAMA_FILE>.dump
+sudo -u postgres pg_restore -d radbill_restore_test --no-owner < /var/backups/radbill/daily/<NAMA_FILE>.dump
 sudo -u postgres psql -d radbill_restore_test -c "\dt"
 sudo -u postgres dropdb radbill_restore_test
 ```
@@ -418,6 +444,8 @@ rclone size r2:<NAMA_BUCKET>/radbill
 | Gejala | Penyebab & Solusi |
 | :--- | :--- |
 | `pg_dump: error: server version mismatch` | Versi `pg_dump` lebih lama dari server. Pasang `postgresql-client` versi yang sesuai. |
+| `NotImplemented: Not Implemented` (501) saat upload | rclone dari `apt` terlalu lama. Pasang versi resmi (bagian 3.A). |
+| `AccessDenied` saat `rclone lsd r2:` | Normal jika token dibatasi ke satu bucket. Uji dengan `rclone ls r2:<NAMA_BUCKET>/radbill`. |
 | `AccessDenied` saat `rclone copy` | Token R2 tidak punya izin ke bucket, atau `no_check_bucket = true` belum diset. |
 | `Backup lain masih berjalan` | Proses sebelumnya masih jalan atau macet. Cek `ps aux \| grep radbill-backup`. |
 | File masuk ke folder lokal, bukan ke R2 | `R2_REMOTE` tidak diawali `r2:`. Pastikan formatnya `r2:<NAMA_BUCKET>/radbill/`. |
@@ -433,7 +461,7 @@ dan restore pada script dan SOP:
 ```bash
 # Backup (ganti baris pg_dump di script; pg_restore --list dijalankan di host atau dihapus)
 docker compose -f compose.postgresql.yml exec -T postgres \
-    pg_dump -U radbill -Fc --no-unlogged-table-data -d radbill > "${DB_FILE}"
+    pg_dump -U radbill -Fc --no-unlogged-table-data -d radbill > "${DB_FILE}.part"
 
 # Restore
 docker compose -f compose.postgresql.yml exec -T postgres \
@@ -441,4 +469,5 @@ docker compose -f compose.postgresql.yml exec -T postgres \
 ```
 
 Sesuaikan nama service (`postgres`) dan user dengan isi `compose.postgresql.yml`.
-Baris `chown postgres:postgres` di script tidak diperlukan pada mode ini.
+Pada mode ini baris `runuser -u postgres -- pg_dump ...` di script diganti dengan
+perintah `docker compose ... pg_dump ... > "${DB_FILE}.part"` di atas.
