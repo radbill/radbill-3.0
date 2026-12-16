@@ -1,0 +1,115 @@
+/*
+  Tampilan halaman isolir.
+  Ubah warna utama cukup di bagian :root di bawah ini.
+  Jangan memakai font atau gambar dari domain lain (Google Fonts, CDN, dll.)
+  karena pelanggan yang diisolir tidak bisa mengaksesnya.
+*/
+:root {
+  --primary: #4775ed;        /* warna utama brand */
+  --warn: #dc2626;           /* warna peringatan */
+  --warn-soft: #fee2e2;
+  --bg: #f5f7ff;
+  --panel: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --line: #e2e8f5;
+  --radius: 16px;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 24px 16px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: radial-gradient(1000px 500px at 20% -10%, #dde7ff 0%, var(--bg) 45%);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.page {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: grid;
+  gap: 16px;
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 24px; line-height: 1.25; }
+h2 { font-size: 17px; margin-bottom: 10px; }
+a { color: var(--primary); font-weight: 600; }
+.muted { color: var(--muted); font-size: 14px; }
+
+/* Header */
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-logo { width: 44px; height: 44px; border-radius: 12px; }
+.brand-name { font-weight: 700; font-size: 17px; }
+.brand-tagline { color: var(--muted); font-size: 13px; }
+
+/* Kartu */
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: 0 12px 30px -24px rgba(31, 41, 55, 0.35);
+}
+
+/* Pesan utama */
+.hero { text-align: center; display: grid; justify-items: center; gap: 10px; }
+.hero-icon {
+  width: 64px;
+  height: 64px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: var(--warn-soft);
+}
+.hero-icon svg { width: 32px; height: 32px; stroke: var(--warn); }
+.badge {
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 13px;
+  font-weight: 600;
+}
+.lead { color: var(--muted); }
+
+/* Langkah */
+.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+
+/* Pembayaran */
+.pay-list { display: grid; gap: 10px; }
+.pay-item {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f8faff;
+}
+.pay-label { font-size: 13px; color: var(--muted); }
+.pay-value { font-weight: 700; }
+.pay-note { font-size: 13px; color: var(--muted); }
+
+.button {
+  display: block;
+  margin-top: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #ffffff;
+  text-align: center;
+  text-decoration: none;
+}
+
+/* Kontak & footer */
+.contact { display: grid; gap: 4px; }
+.footer { text-align: center; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 480px) {
+  .card { padding: 16px; }
+  h1 { font-size: 21px; }
+}

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" />
+  <!-- UBAH: judul tab browser -->
+  <title>Layanan Internet Diisolir | Nama ISP Anda</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="page">
+
+    <!-- ============================================================
+         HEADER: logo dan nama ISP
+         Ganti logo.svg dengan logo Anda (boleh .png/.jpg, sesuaikan src).
+         ============================================================ -->
+    <header class="brand">
+      <img class="brand-logo" src="logo.svg" alt="" width="44" height="44" />
+      <div>
+        <!-- UBAH: nama ISP -->
+        <p class="brand-name">Nama ISP Anda</p>
+        <!-- UBAH: slogan / keterangan singkat (boleh dihapus) -->
+        <p class="brand-tagline">Internet cepat dan stabil untuk rumah Anda</p>
+      </div>
+    </header>
+
+    <!-- ============================================================
+         PESAN UTAMA
+         ============================================================ -->
+    <section class="card hero">
+      <div class="hero-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 8.5A16 16 0 0 1 22 8.5" />
+          <path d="M5.5 12.5a11 11 0 0 1 13 0" />
+          <path d="M9.5 16.5a5.5 5.5 0 0 1 5 0" />
+          <circle cx="12" cy="19" r="1" fill="currentColor" stroke="none" />
+          <path d="M4 4l16 16" />
+        </svg>
+      </div>
+      <span class="badge">Layanan diisolir</span>
+      <h1>Akses internet Anda sedang dibatasi</h1>
+      <p class="lead">
+        Layanan internet Anda untuk sementara diisolir karena tagihan belum dibayar
+        atau masa aktif layanan telah berakhir.
+      </p>
+    </section>
+
+    <!-- ============================================================
+         LANGKAH MENGAKTIFKAN KEMBALI
+         ============================================================ -->
+    <section class="card">
+      <h2>Cara mengaktifkan kembali</h2>
+      <ol class="steps">
+        <li>Lakukan pembayaran tagihan melalui salah satu cara di bawah.</li>
+        <li>Simpan bukti pembayaran Anda.</li>
+        <li>Setelah pembayaran terkonfirmasi, internet aktif kembali secara otomatis.
+            Jika belum, matikan lalu nyalakan kembali router/modem Anda.</li>
+      </ol>
+    </section>
+
+    <!-- ============================================================
+         CARA PEMBAYARAN
+         Tambah, ubah, atau hapus blok <div class="pay-item"> sesuai kebutuhan.
+         ============================================================ -->
+    <section class="card">
+      <h2>Cara pembayaran</h2>
+      <div class="pay-list">
+        <!-- UBAH: rekening bank -->
+        <div class="pay-item">
+          <p class="pay-label">Transfer Bank</p>
+          <p class="pay-value">Bank ABC &middot; 000-000-0000</p>
+          <p class="pay-note">a.n. Nama Pemilik Rekening</p>
+        </div>
+        <!-- UBAH: pembayaran tunai / loket -->
+        <div class="pay-item">
+          <p class="pay-label">Bayar di kantor</p>
+          <p class="pay-value">Jl. Contoh No. 1, Kota Anda</p>
+          <p class="pay-note">Senin&ndash;Sabtu, 08.00&ndash;17.00</p>
+        </div>
+      </div>
+      <!--
+        OPSIONAL: tombol ke portal pelanggan. Aktifkan hanya bila domain portal
+        mengarah ke IP server RadBill yang sama (bukan lewat Cloudflare proxy
+        atau tunnel), karena pelanggan yang diisolir hanya bisa menjangkau IP itu.
+
+      <a class="button" href="https://domain-anda/portal/">Buka portal pelanggan</a>
+      -->
+    </section>
+
+    <!-- ============================================================
+         KONTAK
+         Catatan: saat diisolir, aplikasi seperti WhatsApp tidak bisa dipakai
+         lewat jaringan ini. Tampilkan nomor agar bisa dihubungi lewat
+         telepon/SMS atau dari jaringan lain.
+         ============================================================ -->
+    <section class="card contact">
+      <h2>Butuh bantuan?</h2>
+      <!-- UBAH: nomor layanan pelanggan -->
+      <p>Telepon / WhatsApp: <a href="tel:+620000000000">0800-0000-0000</a></p>
+      <!-- UBAH: jam layanan (boleh dihapus) -->
+      <p class="muted">Layanan pelanggan: setiap hari, 08.00&ndash;21.00</p>
+    </section>
+
+    <!-- UBAH: teks kaki halaman -->
+    <footer class="footer">&copy; Nama ISP Anda</footer>
+  </main>
+</body>
+</html>
