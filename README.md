@@ -23,7 +23,7 @@ pengguna berlisensi dapat menyesuaikan portal pelanggannya sendiri.
 - Akun PPPoE dan hotspot, profil layanan, sesi RADIUS, serta import/export akun.
 - Manajemen NAS, WireGuard, IP pool, firewall RADIUS, dan pemeriksaan SNMP.
 - Payment gateway, payment link publik, top-up, dan pembelian voucher hotspot.
-- Notifikasi email, push notification, WhatsApp, serta bot Telegram.
+- Notifikasi email dan push.
 - Portal pelanggan untuk layanan aktif, invoice, pembayaran, profil, addon,
   pengaturan Wi-Fi, dan preferensi notifikasi.
 - Integrasi TR-069/GenieACS untuk perangkat jaringan pelanggan.
@@ -55,12 +55,14 @@ flowchart LR
 | `radius-server` | Autentikasi serta accounting RADIUS |
 | `radbill-agent` | Operasi WireGuard dan firewall terbatas pada server Linux |
 | `radbill-update-agent` | Pemeriksaan dan pemasangan pembaruan melalui dashboard |
-| `customer-web` | Source portal pelanggan yang dapat dikustomisasi dan dibangun terpisah |
+| `customer-web` | Source portal pelanggan; hasil build-nya di-embed ke binary `api` |
 
 ## Platform yang didukung
 
-Deployment production menggunakan Ubuntu/Debian dengan systemd. Paket rilis
-tersedia sesuai arsitektur yang diterbitkan:
+Deployment production menggunakan Ubuntu 22.04 atau lebih baru, atau Debian 12
+atau lebih baru dengan systemd. Runtime RADIUS Go disertakan sebagai binary
+statis dan tidak memerlukan OpenSSL atau libpq dari host. Paket rilis tersedia sesuai
+arsitektur yang diterbitkan:
 
 - Linux `amd64`
 - Linux `arm64`
@@ -100,7 +102,7 @@ tersebut dihentikan atau instalasi dipindahkan ke server yang terpisah.
 Jalankan perintah berikut pada Ubuntu/Debian:
 
 ```bash
-wget -qO /tmp/radbill-install.sh https://raw.githubusercontent.com/radbill/radbill-3.0/main/install.sh && sudo bash /tmp/radbill-install.sh && rm -f /tmp/radbill-install.sh
+wget -qO- https://raw.githubusercontent.com/radbill/radbill-3.0/main/install.sh | sudo bash
 ```
 
 Bootstrap akan mendeteksi arsitektur server, mengunduh installer dan ZIP runtime
@@ -111,7 +113,7 @@ Untuk memasang release tertentu:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/radbill/radbill-3.0/main/install.sh |
-  sudo env RADBILL_RELEASE=v3.0.0.3 bash
+  sudo env RADBILL_RELEASE=v1.0.0.53 bash
 ```
 
 Untuk instalasi noninteraktif:
@@ -206,7 +208,10 @@ Setiap instalasi memerlukan license key yang valid. Masukkan konfigurasi yang
 diberikan bersama lisensi ke `/etc/radbill/radbill.env`:
 
 ```dotenv
+RADBILL_LICENSE_SERVER_URL=https://license.example.com
+RADBILL_LICENSE_MANAGER_URL=https://license.example.com/client/
 RADBILL_LICENSE_KEY=<license-key>
+RADBILL_LICENSE_PUBLIC_KEY=<public-key-ed25519>
 ```
 
 Setelah konfigurasi disimpan:
@@ -226,6 +231,30 @@ instalasi.
 Jika masa aktif berakhir, API administratif memasuki mode terbatas setelah grace
 period. Worker, RADIUS, accounting, webhook, endpoint publik, dan portal
 pelanggan tetap berjalan agar layanan pelanggan tidak terputus mendadak.
+
+## Aktivasi CAPTCHA Cloudflare Turnstile
+
+Buat widget Turnstile di dashboard Cloudflare, daftarkan hostname dashboard dan
+portal pelanggan, lalu tambahkan key yang diperoleh ke
+`/etc/radbill/radbill.env`:
+
+```dotenv
+TURNSTILE_SITE_KEY=<site-key>
+TURNSTILE_SECRET_KEY=<secret-key>
+TURNSTILE_TIMEOUT=5s
+```
+
+`TURNSTILE_SITE_KEY` boleh dikirim ke browser, sedangkan
+`TURNSTILE_SECRET_KEY` hanya boleh tersedia pada server. CAPTCHA aktif pada
+login admin dan permintaan OTP pelanggan setelah kedua key terisi. Konfigurasi
+yang hanya mengisi salah satu key akan ditolak saat API dimulai.
+
+Terapkan konfigurasi dengan menjalankan:
+
+```bash
+sudo systemctl restart radbill-api
+sudo systemctl status radbill-api
+```
 
 ## Kustomisasi customer web
 
@@ -270,29 +299,55 @@ Vite karena nilainya dapat dibaca dari browser.
 
 ### Pasang hasil kustomisasi
 
-Secara default API membaca portal dari folder `customer` di samping binary API.
-Pada instalasi Linux standar, salin isi `dist/` ke:
+Portal pelanggan di-embed ke dalam binary API, sama seperti dashboard admin,
+dan disajikan pada `https://domain-anda/portal/`. Tidak ada folder portal
+terpisah di server. Build Manager membangun `customer-web`, menyalin
+`customer-web/dist/` ke `internal/customerweb/dist/`, lalu menyertakannya saat
+`go build` binary API.
 
-```text
-/opt/radbill/bin/customer/
-```
+Artinya, perubahan pada portal baru aktif setelah binary API dibangun ulang dan
+dipasang, lalu `radbill-api` di-restart. Nama aplikasi, deskripsi, dan ikon per
+organisasi tetap diatur dari dashboard (branding organisasi) tanpa build ulang.
 
-Contoh pemasangan:
-
-```bash
-sudo install -d -m 0755 -o radbill -g radbill /opt/radbill/bin/customer
-sudo cp -R customer-web/dist/. /opt/radbill/bin/customer/
-sudo chown -R radbill:radbill /opt/radbill/bin/customer
-```
-
-Portal akan tersedia pada `https://domain-anda/portal/`. API membaca file portal
-langsung dari disk sehingga restart biasanya tidak diperlukan. Jika lokasi ingin
-diubah, atur `CUSTOMER_WEB_DIR` pada `/etc/radbill/radbill.env`, pastikan service
-API memiliki akses baca, lalu restart `radbill-api`.
+Folder `/opt/radbill/bin/customer/` peninggalan versi lama tidak dibaca lagi
+dan boleh dihapus setelah portal versi baru terverifikasi.
 
 Simpan backup portal kustom Anda sebelum memasang pembaruan atau mengganti hasil
 build. Setelah deploy, uji login, navigasi langsung ke route portal, pembayaran,
 dan pembaruan service worker pada browser.
+
+## Halaman isolir
+
+Pelanggan PPPoE yang di-suspend dapat diarahkan ke halaman isolir yang
+disajikan binary API pada port terpisah. Aktifkan di `/etc/radbill/radbill.env`:
+
+```bash
+ISOLIR_HTTP_ADDR=:8090
+ISOLIR_WEB_DIR=/opt/radbill/isolir
+```
+
+Lalu restart API dengan `sudo systemctl restart radbill-api`.
+
+- Installer memasang contoh `/opt/radbill/isolir/index.html` hanya bila file itu
+  belum ada; installer dan updater tidak menimpa hasil kustomisasi.
+- Ubah `index.html`, atau tambahkan file CSS dan gambar di folder yang sama, lalu
+  rujuk dengan path relatif. Perubahan langsung tampil tanpa restart.
+- `/` menampilkan `index.html`; path lain yang bukan file dialihkan ke `/`.
+  File berawalan titik tidak disajikan. Bila `index.html` tidak ada, halaman
+  isolir bawaan dipakai.
+- Contoh halaman siap edit tersedia di [`examples/isolir`](examples/isolir/).
+- Pada **Pengaturan PPPoE → Skrip MikroTik untuk isolir PPPoE**, isi URL halaman
+  isolir dengan `http://<IP portal>:8090/`.
+- Pelanggan yang diisolir hanya dapat menjangkau IP portal. Jangan memakai font,
+  gambar, atau script dari domain lain. Link ke portal pelanggan atau pembayaran
+  hanya berfungsi bila domainnya mengarah ke IP portal yang sama.
+- Cukup buka port isolir di firewall server untuk rentang pool isolir.
+- Jika port isolir gagal dibuka, misalnya bentrok, API utama tetap berjalan dan
+  kesalahan dicatat di log.
+
+## Gateway WhatsApp
+
+Tenant dapat menautkan beberapa nomor pengirim dan mengatur jeda acak untuk notifikasi tagihan dan layanan. Gateway WhatsApp berjalan sebagai service terpisah. Lihat [panduan instalasi dan penautan](docs/whatsapp-gateway.md).
 
 ## Pembaruan aplikasi
 
@@ -316,9 +371,9 @@ check; dan melakukan rollback binary otomatis bila aktivasi gagal. Konfigurasi,
 database, log, serta branding organisasi tidak ditimpa.
 
 > [!NOTE]
-> Source dan hasil build `customer-web` yang Anda kustomisasi dikelola terpisah
-> dari update binary. Periksa catatan rilis untuk mengetahui perubahan kontrak
-> portal atau langkah migrasi yang mungkin diperlukan.
+> Portal pelanggan ikut ter-update bersama binary API. Kustomisasi
+> `customer-web` harus dibangun ulang ke dalam binary API agar tidak tergantikan
+> portal bawaan saat update.
 
 ## Keamanan operasional
 
