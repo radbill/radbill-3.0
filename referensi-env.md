@@ -373,14 +373,3 @@ Digunakan untuk integrasi menu **Platform > Pembaruan Sistem**.
 | `ACS_PUBLIC_URL` | `""` | `https://acs.isp.com` | URL publik ACS yang dicetak pada output perintah CLI `acs org` untuk dikonfigurasi pada modem. |
 
 ---
-
-## 17. Frontend Web (`web` & `customer-web`)
-
-Dibaca saat proses **build** oleh Vite (`import.meta.env`).
-
-| Variabel | Default (Kode) | Proyek | Fungsi |
-| --- | --- | --- | --- |
-| `VITE_API_BASE_URL` | `/api` | `web` (Admin Dashboard) | Base URL API backend yang dipanggil oleh admin frontend. |
-| `VITE_API_URL` | `/api` | `customer-web` (Portal Pelanggan) | Base URL API backend yang dipanggil oleh portal pelanggan. |
-
----
