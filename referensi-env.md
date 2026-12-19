@@ -3,19 +3,19 @@
 Dokumen ini menjelaskan fungsi seluruh environment variable yang digunakan oleh aplikasi RadBill dan seluruh layanan pendampingnya (`api`, `worker`, `radius_go`, `acs`, `radbill-agent`, `radbill-update-agent`, `whatsapp-gateway`, `Updater`, `Installer`, `license_manager`, serta frontend `web` dan `customer-web`).
 
 > [!IMPORTANT]
-> Dokumen ini disusun berdasarkan kode sumber dan [`.env.example`](file:///d:/NewRadbill-3.0.1.31-tr069/.env.example). Jangan pernah menyimpan atau membagikan nilai rahasia produksi (seperti `DATABASE_URL`, `JWT_SECRET`, `CREDENTIAL_ENCRYPTION_KEY`, token agent, atau API key) ke repository atau dokumen publik.
+> Dokumen ini disusun berdasarkan konfigurasi bawaan aplikasi dan contoh `.env.example`. Jangan pernah menyimpan atau membagikan nilai rahasia produksi (seperti `DATABASE_URL`, `JWT_SECRET`, `CREDENTIAL_ENCRYPTION_KEY`, token agent, atau API key) ke repository atau dokumen publik.
 
 ---
 
 ## Ringkasan Cara Kerja Pembacaan `.env`
 
-| Komponen | Lokasi Loader | Keterangan |
-| --- | --- | --- |
-| API, Worker, ACS, WhatsApp Gateway | `internal/platform/config/config.go` (`loadDotEnv`) | Membaca `.env` jika ada; environment proses yang sudah di-set lebih diprioritaskan. |
-| RADIUS Server (`radius_go`) | `radius_go/internal/config/config.go` | Membaca `.env` lalu `conf/.env`. Validasi ketat saat startup. |
-| License Manager (`license_manager`) | `license_manager/internal/config/config.go` | Membaca `.env` khusus layanan server lisensi (terpisah dari API klien). |
-| Agent & Updater (`radbill-agent`, `radbill-update-agent`, `Updater`) | Environment proses (`os.Getenv`) | Umumnya dipasok lewat `EnvironmentFile=` pada unit systemd. |
-| Frontend (`web`, `customer-web`) | Build-time Vite (`import.meta.env`) | Variabel `VITE_*` dibaca saat build frontend. |
+| Komponen / Binary | Keterangan |
+| --- | --- |
+| API, Worker, ACS, WhatsApp Gateway | Membaca `.env` jika ada; environment proses yang sudah di-set lebih diprioritaskan. |
+| RADIUS Server (`radius-server`) | Membaca `.env` lalu `conf/.env`. Validasi ketat saat startup. |
+| License Manager (`license-server`) | Membaca `.env` khusus layanan server lisensi (terpisah dari API klien). |
+| Agent & Updater (`radbill-agent`, `radbill-update-agent`, `Updater`) | Membaca environment proses (umumnya dipasok lewat `EnvironmentFile=` pada unit systemd). |
+| Frontend Web & Portal Pelanggan | Variabel `VITE_*` dibaca saat build frontend. |
 
 ---
 
@@ -30,7 +30,7 @@ Dokumen ini menjelaskan fungsi seluruh environment variable yang digunakan oleh 
 | `HTTP_ADDR` | `:8080` | `:8080`, `127.0.0.1:8080` | Alamat dan port HTTP server API utama RadBill. |
 | `PUBLIC_APP_URL` | `""` (contoh: `http://localhost:8080`) | URL lengkap | URL publik frontend/aplikasi yang dapat diakses pengguna (dipakai untuk link email/notifikasi/callback). |
 | `PUBLIC_API_URL` | `""` (contoh: `http://localhost:8080`) | URL lengkap | URL publik endpoint API backend. |
-| `TRUSTED_PROXY_CIDRS` | `""` | `127.0.0.1/32,10.0.0.0/8` | Daftar CIDR reverse proxy tepercaya (dipisah koma) untuk membaca IP klien dari header proxy (`internal/shared/httpauth/httpauth.go`). |
+| `TRUSTED_PROXY_CIDRS` | `""` | `127.0.0.1/32,10.0.0.0/8` | Daftar CIDR reverse proxy tepercaya (dipisah koma) untuk membaca IP klien dari header proxy. |
 
 ---
 
@@ -90,9 +90,9 @@ Digunakan oleh API, Worker, ACS, dan `radius_go`.
 
 ---
 
-## 6. Server RADIUS (`radius_go`)
+## 6. Server RADIUS
 
-Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + cache duplikat) diterapkan di `radius_go/internal/config/config.go`.
+Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + cache duplikat) diterapkan saat startup.
 
 | Variabel | Default (Kode) | Rentang / Format | Fungsi |
 | --- | --- | --- | --- |
@@ -112,11 +112,11 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 | `RADIUS_DB_STATEMENT_TIMEOUT_MS` | `2000` | `100–600000` (ms) | Batas waktu eksekusi query SQL pada server RADIUS. |
 | `RADIUS_SHUTDOWN_DRAIN_SEC` | `15` | `1–300` (detik) | Waktu tunggu *graceful shutdown* untuk menguras antrean paket aktif. |
 | `RADIUS_SOCKET_RCVBUF_BYTES` | `4194304` (4 MiB) | `65536–maxint` (byte) | Ukuran receive buffer socket UDP RADIUS. |
-| `RADIUS_REQUIRE_MESSAGE_AUTHENTICATOR` | `false` | `true` / `false` | Opsi di `.env.example` dan `Installer/main.go` (untuk mewajibkan atribut 80 `Message-Authenticator` setelah semua NAS mendukungnya; saat ini belum dibaca di `radius_go/internal/config/config.go`). |
+| `RADIUS_REQUIRE_MESSAGE_AUTHENTICATOR` | `false` | `true` / `false` | Opsi untuk mewajibkan atribut 80 `Message-Authenticator` setelah semua NAS mendukungnya (saat ini belum dibaca oleh binary server RADIUS). |
 
 ---
 
-## 7. Worker Otomatisasi Billing, Notifikasi & Scheduled Jobs (`cmd/worker`)
+## 7. Worker Otomatisasi Billing, Notifikasi & Scheduled Jobs
 
 ### 7.1 Runtime & Monitoring Status Sistem
 
@@ -229,7 +229,7 @@ Saat `FCM_ENABLED=true`, seluruh variabel `FIREBASE_*` dan kredensial Firebase A
 
 ---
 
-## 10. WhatsApp Gateway (`cmd/whatsapp-gateway`)
+## 10. WhatsApp Gateway
 
 Gateway bersifat opsional. API, worker, dan proses gateway wajib memakai `WHATSAPP_GATEWAY_TOKEN` yang sama (minimal 32 karakter).
 
@@ -237,7 +237,7 @@ Gateway bersifat opsional. API, worker, dan proses gateway wajib memakai `WHATSA
 | --- | --- | --- | --- |
 | `WHATSAPP_GATEWAY_URL` | `""` (contoh: `http://127.0.0.1:8097`) | URL HTTP | URL gateway WhatsApp yang dihubungi oleh API dan worker. |
 | `WHATSAPP_GATEWAY_TOKEN` | `""` | String acak >= 32 karakter | Token autentikasi bersama antara gateway, API, dan worker. |
-| `WHATSAPP_GATEWAY_ADDR` | `127.0.0.1:8097` | Host:port | Alamat bind HTTP server proses `cmd/whatsapp-gateway`. |
+| `WHATSAPP_GATEWAY_ADDR` | `127.0.0.1:8097` | Host:port | Alamat bind HTTP server layanan WhatsApp gateway. |
 | `WHATSAPP_GATEWAY_DATA_DIR` | `data/whatsapp-gateway` | Path direktori | Direktori penyimpanan sesi/database perangkat WhatsApp. |
 | `WHATSAPP_GATEWAY_DEVICE_NAME` | `RadBill` | String | Nama perangkat companion yang tampil di aplikasi WhatsApp tertaut. |
 | `WHATSAPP_BOT_API_URL` | `""` (fallback ke port lokal `HTTP_ADDR`) | URL HTTP | Origin URL API RadBill untuk callback bot WhatsApp. |
@@ -284,16 +284,16 @@ License gate hanya berlaku pada API administratif; Worker dan RADIUS tidak memba
 | `RADBILL_LICENSE_SERVER_URL` | `""` | URL server verifikasi lisensi. |
 | `RADBILL_LICENSE_MANAGER_URL` | `""` | URL portal/manager lisensi. |
 | `RADBILL_LICENSE_KEY` | `""` | Kunci lisensi instalasi RadBill. |
-| `RADBILL_LICENSE_PUBLIC_KEY` | `""` | Public key Ed25519 (64 karakter hex) dari `license_manager/server.keys` untuk validasi tanda tangan lisensi. |
+| `RADBILL_LICENSE_PUBLIC_KEY` | `""` | Public key Ed25519 (64 karakter hex) dari `server.keys` License Manager untuk validasi tanda tangan lisensi. |
 | `RADBILL_LICENSE_CACHE_FILE` | `data/license/license.cache` | Lokasi file cache status lisensi lokal. |
 | `RADBILL_LICENSE_INSTALLATION_ID_FILE` | `data/license/installation-id` | Lokasi file penyimpan ID unik instalasi. |
 | `RADBILL_LICENSE_GRACE_PERIOD` | `72h` | Masa tenggang operasional offline saat server lisensi tidak terjangkau. |
 | `RADBILL_LICENSE_CHECK_INTERVAL` | `1h` | Interval pengecekan ulang status lisensi ke server. |
 | `RADBILL_LICENSE_REQUEST_TIMEOUT` | `10s` | Timeout permintaan HTTP ke server lisensi. |
 
-### 13.2 Sisi Server Lisensi (`license_manager`)
+### 13.2 Sisi Server Lisensi (License Manager)
 
-Hanya relevan bila Anda menjalankan layanan `license_manager/cmd/license-server`.
+Hanya relevan bila Anda menjalankan layanan server lisensi.
 
 | Variabel | Default (Kode) | Fungsi |
 | --- | --- | --- |
@@ -317,7 +317,7 @@ Hanya relevan bila Anda menjalankan layanan `license_manager/cmd/license-server`
 
 ---
 
-## 14. WireGuard & Firewall Agent (`cmd/radbill-agent`)
+## 14. WireGuard & Firewall Agent (`radbill-agent`)
 
 ### 14.1 Konfigurasi di API RadBill (Client)
 
@@ -342,7 +342,7 @@ Hanya relevan bila Anda menjalankan layanan `license_manager/cmd/license-server`
 
 ---
 
-## 15. Update Agent & GitHub Updater (`cmd/radbill-update-agent` & `Updater`)
+## 15. Update Agent & GitHub Updater (`radbill-update-agent` & `Updater`)
 
 Digunakan untuk integrasi menu **Platform > Pembaruan Sistem**.
 
@@ -363,7 +363,7 @@ Digunakan untuk integrasi menu **Platform > Pembaruan Sistem**.
 
 ---
 
-## 16. Built-in ACS TR-069 (`cmd/acs`)
+## 16. Built-in ACS TR-069 (`acs`)
 
 | Variabel | Default (Kode) | Format / Contoh | Fungsi |
 | --- | --- | --- | --- |
@@ -391,5 +391,5 @@ Dibaca saat proses **build** oleh Vite (`import.meta.env`).
 | --- | --- | --- |
 | `RADBILL_INSTALL_ADMIN_PASSWORD` | `Installer` | Password admin yang diinjeksikan selama proses instalasi otomatis. |
 | `TEST_DATABASE_DSN` | Test integrasi Go | DSN PostgreSQL khusus pengujian integrasi. |
-| `RADIUS_RUN_DB_INTEGRATION` | Test integrasi `radius_go` | Mengaktifkan test integrasi yang membutuhkan PostgreSQL aktif. |
-| `PUBLIC_DIR` | Ditemukan di `.env` lokal | Variabel lama/legacy; tidak lagi dirujuk oleh kode Go atau frontend saat ini. |
+| `RADIUS_RUN_DB_INTEGRATION` | Pengujian integrasi RADIUS | Mengaktifkan test integrasi yang membutuhkan PostgreSQL aktif. |
+| `PUBLIC_DIR` | Legacy | Variabel lama/legacy; tidak lagi digunakan oleh aplikasi saat ini. |
