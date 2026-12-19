@@ -173,10 +173,10 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 | `SCHEDULED_JOB_REMINDER_DISPATCH_BATCH_SIZE` | `25` | Integer | Jumlah job reminder yang diambil per siklus. |
 | `SCHEDULED_JOB_RADIUS_DISPATCH_INTERVAL_SECONDS` | `5` | Detik | Interval polling job sinkronisasi RADIUS (`RADIUS`). |
 | `SCHEDULED_JOB_RADIUS_DISPATCH_BATCH_SIZE` | `25` | Integer | Jumlah job sinkronisasi RADIUS yang diambil per siklus. |
-| `SCHEDULED_JOB_INVOICE_TIMEOUT` | `30m` | Durasi Go | Timeout per percobaan untuk job pembuatan invoice. |
-| `SCHEDULED_JOB_LIFECYCLE_TIMEOUT` | `30m` | Durasi Go | Timeout per percobaan untuk job siklus hidup langganan. |
-| `SCHEDULED_JOB_REMINDER_TIMEOUT` | `5m` | Durasi Go | Timeout per percobaan untuk job pengingat invoice. |
-| `SCHEDULED_JOB_RADIUS_SYNC_TIMEOUT` | `5m` | Durasi Go | Timeout per percobaan untuk job sinkronisasi RADIUS. |
+| `SCHEDULED_JOB_INVOICE_TIMEOUT` | `30m` | Durasi | Timeout per percobaan untuk job pembuatan invoice. |
+| `SCHEDULED_JOB_LIFECYCLE_TIMEOUT` | `30m` | Durasi | Timeout per percobaan untuk job siklus hidup langganan. |
+| `SCHEDULED_JOB_REMINDER_TIMEOUT` | `5m` | Durasi | Timeout per percobaan untuk job pengingat invoice. |
+| `SCHEDULED_JOB_RADIUS_SYNC_TIMEOUT` | `5m` | Durasi | Timeout per percobaan untuk job sinkronisasi RADIUS. |
 
 ---
 
@@ -187,10 +187,10 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 | Variabel | Default (Kode) | Format | Fungsi |
 | --- | --- | --- | --- |
 | `RADIUS_STALE_SESSION_ENABLED` | `true` | `true` / `false` | Mengaktifkan pembersihan otomatis sesi accounting yang menggantung (*stale*). |
-| `RADIUS_STALE_SESSION_SWEEP_INTERVAL` | `10m` | Durasi Go | Interval pemeriksaan sesi stale. |
-| `RADIUS_STALE_SESSION_DEFAULT_ACCT_INTERVAL` | `10m` | Durasi Go | Asumsi interval `Acct-Interim-Update` bila tidak tersedia dari NAS/sesi. |
+| `RADIUS_STALE_SESSION_SWEEP_INTERVAL` | `10m` | Durasi | Interval pemeriksaan sesi stale. |
+| `RADIUS_STALE_SESSION_DEFAULT_ACCT_INTERVAL` | `10m` | Durasi | Asumsi interval `Acct-Interim-Update` bila tidak tersedia dari NAS/sesi. |
 | `RADIUS_STALE_SESSION_MULTIPLIER` | `2` | Integer | Pengali interval accounting sebelum sesi dianggap terlambat update. |
-| `RADIUS_STALE_SESSION_GRACE` | `5m` | Durasi Go | Masa tenggang tambahan sebelum sesi stale ditutup. |
+| `RADIUS_STALE_SESSION_GRACE` | `5m` | Durasi | Masa tenggang tambahan sebelum sesi stale ditutup. |
 | `RADIUS_STALE_SESSION_BATCH_SIZE` | `500` | Integer | Jumlah sesi maksimum yang ditutup per batch. |
 | `RADIUS_STALE_SESSION_MAX_BATCHES` | `10` | Integer | Jumlah maksimum batch per siklus sweep. |
 | `RADIUS_STALE_SESSION_CONCURRENCY` | `2` (maks `32`) | Integer | Jumlah organisasi yang diproses paralel untuk cleanup sesi stale. |
@@ -204,10 +204,10 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 | --- | --- | --- | --- |
 | `RADIUS_ACCT_RETENTION_ENABLED` | `false` | `true` / `false` | Mengaktifkan penghapusan permanen histori `radacct` lama. |
 | `RADIUS_ACCT_RETENTION_DAYS` | `180` | Integer (hari) | Masa simpan histori `radacct` selesai sebelum boleh dihapus. |
-| `RADIUS_ACCT_RETENTION_INTERVAL` | `24h` | Durasi Go | Interval eksekusi sweep retensi. |
+| `RADIUS_ACCT_RETENTION_INTERVAL` | `24h` | Durasi | Interval eksekusi sweep retensi. |
 | `RADIUS_ACCT_RETENTION_BATCH_SIZE` | `5000` | Integer | Jumlah baris yang dihapus per batch. |
 | `RADIUS_ACCT_RETENTION_MAX_BATCHES` | `20` | Integer | Batas maksimum batch per siklus sweep. |
-| `RADIUS_ACCT_RETENTION_BATCH_PAUSE` | `200ms` | Durasi Go | Jeda antar batch penghapusan untuk menjaga beban I/O database. |
+| `RADIUS_ACCT_RETENTION_BATCH_PAUSE` | `200ms` | Durasi | Jeda antar batch penghapusan untuk menjaga beban I/O database. |
 
 ---
 
@@ -384,12 +384,3 @@ Dibaca saat proses **build** oleh Vite (`import.meta.env`).
 | `VITE_API_URL` | `/api` | `customer-web` (Portal Pelanggan) | Base URL API backend yang dipanggil oleh portal pelanggan. |
 
 ---
-
-## 18. Variabel Khusus Pengujian, Installer & Legacy
-
-| Variabel | Lokasi Penggunaan | Fungsi |
-| --- | --- | --- |
-| `RADBILL_INSTALL_ADMIN_PASSWORD` | `Installer` | Password admin yang diinjeksikan selama proses instalasi otomatis. |
-| `TEST_DATABASE_DSN` | Test integrasi Go | DSN PostgreSQL khusus pengujian integrasi. |
-| `RADIUS_RUN_DB_INTEGRATION` | Pengujian integrasi RADIUS | Mengaktifkan test integrasi yang membutuhkan PostgreSQL aktif. |
-| `PUBLIC_DIR` | Legacy | Variabel lama/legacy; tidak lagi digunakan oleh aplikasi saat ini. |
