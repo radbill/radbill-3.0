@@ -373,3 +373,16 @@ Digunakan untuk integrasi menu **Platform > Pembaruan Sistem**.
 | `ACS_PUBLIC_URL` | `""` | `https://acs.isp.com` | URL publik ACS yang dicetak pada output perintah CLI `acs org` untuk dikonfigurasi pada modem. |
 
 ---
+
+## 17. AI Assistant (CS AI WhatsApp — Platform Default)
+
+Digunakan oleh API RadBill sebagai kredensial LLM default level server/platform untuk organisasi yang memilih mode kredensial **`platform`** (Hybrid). Organisasi yang memilih mode **`byok`** menggunakan kredensial terenkripsi masing-masing (dienkripsi dengan `CREDENTIAL_ENCRYPTION_KEY`).
+
+| Variabel | Default (Kode) | Format / Contoh | Fungsi |
+| --- | --- | --- | --- |
+| `AI_PLATFORM_PROVIDER` | `gemini` | `gemini` / `openai_compatible` | Provider LLM default level platform untuk AI Assistant. |
+| `AI_PLATFORM_BASE_URL` | `""` | `https://api.openai.com/v1`, `http://127.0.0.1:11434/v1` | Base URL opsional untuk endpoint `openai_compatible` atau server model lokal/self-hosted (Ollama, vLLM, OpenRouter, Groq). |
+| `AI_PLATFORM_MODEL` | `gemini-2.5-flash` | `gemini-2.5-flash`, `gpt-4o-mini`, `llama3.1` | Nama model LLM default level platform. |
+| `AI_PLATFORM_API_KEY` | `""` | String rahasia API key | API key provider LLM default level platform. Wajib diisi untuk mode `platform` (kecuali endpoint lokal `openai_compatible` dengan `AI_PLATFORM_BASE_URL` yang tidak membutuhkan API key). |
+
+---
