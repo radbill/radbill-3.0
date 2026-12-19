@@ -1,6 +1,6 @@
 # Referensi Environment Variable (`.env`) RadBill
 
-Dokumen ini menjelaskan fungsi seluruh environment variable yang digunakan oleh aplikasi RadBill dan seluruh layanan pendampingnya (`api`, `worker`, `radius_go`, `acs`, `radbill-agent`, `radbill-update-agent`, `whatsapp-gateway`, `Updater`, `Installer`, `license_manager`, serta frontend `web` dan `customer-web`).
+Dokumen ini menjelaskan fungsi seluruh environment variable yang digunakan oleh aplikasi RadBill dan seluruh layanan pendampingnya (`api`, `worker`, `radius`, `acs`, `radbill-agent`, `radbill-update-agent`, `whatsapp-gateway`, `Updater`, `Installer`, `license_manager`, serta frontend `web` dan `customer-web`).
 
 > [!IMPORTANT]
 > Dokumen ini disusun berdasarkan konfigurasi bawaan aplikasi dan contoh `.env.example`. Jangan pernah menyimpan atau membagikan nilai rahasia produksi (seperti `DATABASE_URL`, `JWT_SECRET`, `CREDENTIAL_ENCRYPTION_KEY`, token agent, atau API key) ke repository atau dokumen publik.
@@ -47,17 +47,17 @@ Disajikan pada port HTTP terpisah untuk pelanggan yang berstatus `suspend`. Isi 
 
 ## 3. Database PostgreSQL
 
-Digunakan oleh API, Worker, ACS, dan `radius_go`.
+Digunakan oleh API, Worker, ACS, dan `radius`.
 
 | Variabel | Default (Kode) | Format / Contoh | Fungsi |
 | --- | --- | --- | --- |
-| `DB_DRIVER` | `pgx` | `pgx` | Driver database Go (`pgx`). |
-| `DATABASE_URL` | `""` (wajib) | `postgres://user:pass@127.0.0.1:5432/radbill?sslmode=disable` | Connection string PostgreSQL. Pada `radius_go`, wajib menggunakan skema `postgres://` atau `postgresql://`. |
+| `DB_DRIVER` | `pgx` | `pgx` | Driver database (`pgx`). |
+| `DATABASE_URL` | `""` (wajib) | `postgres://user:pass@127.0.0.1:5432/radbill?sslmode=disable` | Connection string PostgreSQL. Pada `radius`, wajib menggunakan skema `postgres://` atau `postgresql://`. |
 | `DB_MAX_OPEN_CONNS` | `25` | Integer | Jumlah maksimum koneksi database terbuka dalam pool. |
 | `DB_MAX_IDLE_CONNS` | `10` | Integer | Jumlah maksimum koneksi idle yang disimpan dalam pool. |
-| `DB_CONN_MAX_LIFETIME` | `30m` | Durasi Go (`30m`, `1h`) | Masa hidup maksimum sebuah koneksi sebelum ditutup dan dibuat ulang. |
-| `DB_CONN_MAX_IDLE_TIME` | `5m` | Durasi Go (`5m`) | Lama maksimum koneksi boleh idle sebelum ditutup. |
-| `DB_PING_TIMEOUT` | `5s` | Durasi Go (`5s`) | Batas waktu pengecekan koneksi awal (`ping`) saat startup. |
+| `DB_CONN_MAX_LIFETIME` | `30m` | Durasi (`30m`, `1h`) | Masa hidup maksimum sebuah koneksi sebelum ditutup dan dibuat ulang. |
+| `DB_CONN_MAX_IDLE_TIME` | `5m` | Durasi (`5m`) | Lama maksimum koneksi boleh idle sebelum ditutup. |
+| `DB_PING_TIMEOUT` | `5s` | Durasi (`5s`) | Batas waktu pengecekan koneksi awal (`ping`) saat startup. |
 
 ---
 
@@ -66,7 +66,7 @@ Digunakan oleh API, Worker, ACS, dan `radius_go`.
 | Variabel | Default (Kode) | Format / Contoh | Fungsi |
 | --- | --- | --- | --- |
 | `JWT_SECRET` | `change-me` | String acak panjang | Kunci penandatanganan token JWT sesi. **Wajib diganti** di produksi. |
-| `CREDENTIAL_ENCRYPTION_KEY` | `""` | String acak (berbeda dari `JWT_SECRET`) | Kunci enkripsi untuk kredensial sensitif (NAS, secret, ACS Connection Request). **Wajib** di API, Worker, dan `radius_go` (tidak boleh kosong atau `change-me`). |
+| `CREDENTIAL_ENCRYPTION_KEY` | `""` | String acak (berbeda dari `JWT_SECRET`) | Kunci enkripsi untuk kredensial sensitif (NAS, secret, ACS Connection Request). **Wajib** di API, Worker, dan `radius` (tidak boleh kosong atau `change-me`). |
 | `CUSTOMER_AUTH_OTP_BYPASS` | `false` | `true` / `false` | Mengaktifkan bypass verifikasi OTP login portal pelanggan (**hanya untuk dev/testing**, jangan aktifkan di produksi). |
 | `CUSTOMER_AUTH_OTP_BYPASS_CODE` | `""` | Kode OTP statis | Kode OTP statis yang diterima bila `CUSTOMER_AUTH_OTP_BYPASS=true`. |
 
@@ -85,7 +85,7 @@ Digunakan oleh API, Worker, ACS, dan `radius_go`.
 | `BRANDING_STORAGE_DIR` | `data/organization-branding` | Path direktori | Direktori penyimpanan logo/ikon branding organisasi. |
 | `CUSTOMER_ATTACHMENT_STORAGE_DIR` | `data/customer-attachments` | Path direktori | Direktori penyimpanan lampiran berkas pelanggan. |
 | `BRANDING_MAX_UPLOAD_BYTES` | `2097152` (2 MiB) | Integer (byte) | Batas ukuran maksimum unggahan file branding. |
-| `ORGANIZATION_HARD_DELETE_RETENTION` | `720h` (30 hari) | Durasi Go | Masa tunggu setelah organisasi diarsipkan sebelum penghapusan permanen (*hard delete*) diizinkan. |
+| `ORGANIZATION_HARD_DELETE_RETENTION` | `720h` (30 hari) | Durasi | Masa tunggu setelah organisasi diarsipkan sebelum penghapusan permanen (*hard delete*) diizinkan. |
 | `RADIUS_HOTSPOT_ACCOUNT_LIMIT` | `100000` | Integer (`0` = tanpa batas) | Batas jumlah akun hotspot yang belum diarsipkan per organisasi. Pembuatan/generate/import ditolak jika melampaui batas. |
 
 ---
@@ -99,7 +99,7 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 | `RADIUS_AUTH_ADDR` | `:1812` | Host:port UDP | Alamat bind paket autentikasi RADIUS (kosongkan host untuk dual-stack IPv6+IPv4 bila didukung). |
 | `RADIUS_ACCT_ADDR` | `:1813` | Host:port UDP | Alamat bind paket accounting RADIUS. |
 | `RADIUS_METRICS_ADDR` | `127.0.0.1:9191` | Host:port HTTP | Alamat endpoint internal metrik & `/statusz` server RADIUS. **Wajib diisi**. |
-| `RADIUS_WORKERS` | `8` | `1–64` | Jumlah worker goroutine pemroses paket RADIUS. |
+| `RADIUS_WORKERS` | `8` | `1–64` | Jumlah worker pemroses paket RADIUS. |
 | `RADIUS_AUTH_QUEUE_SIZE` | `1024` | `1–65536` | Kapasitas antrean paket autentikasi. |
 | `RADIUS_ACCT_QUEUE_SIZE` | `1024` | `1–65536` | Kapasitas antrean paket accounting. |
 | `RADIUS_AUTH_WEIGHT` | `3` | `1–100` | Bobot penjadwalan (prioritas) antrean Auth dibanding Acct. |
@@ -123,12 +123,12 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 | Variabel | Default (Kode) | Format / Contoh | Fungsi |
 | --- | --- | --- | --- |
 | `WORKER_HTTP_ADDR` | `:8091` | `:8091` | Endpoint HTTP internal worker untuk health, readiness, `/statusz`, dan metrik Prometheus. |
-| `WORKER_WATCHDOG_INTERVAL` | `15s` | Durasi Go | Interval sampling watchdog & metrik resource worker. |
+| `WORKER_WATCHDOG_INTERVAL` | `15s` | Durasi | Interval sampling watchdog & metrik resource worker. |
 | `WORKER_SHUTDOWN_TIMEOUT_SECONDS` | `20` | Integer (detik) | Batas waktu *graceful shutdown* worker. |
 | `SYSTEM_STATUS_WORKER_URL` | `http://127.0.0.1:8091/statusz` | URL HTTP | URL `/statusz` worker yang dipolling oleh API untuk dashboard status sistem. |
 | `SYSTEM_STATUS_RADIUS_URL` | `http://127.0.0.1:9191/statusz` | URL HTTP | URL `/statusz` RADIUS yang dipolling oleh API untuk dashboard status sistem. |
 | `SYSTEM_STATUS_ACS_URL` | Otomatis dari `ACS_NBI_ADDR` (`http://<addr>/healthz`) | URL HTTP atau `off`/`disabled`/`none`/`false` | URL healthcheck ACS untuk dashboard status sistem. Isi `off`/`false` untuk menonaktifkan pengecekan. |
-| `SYSTEM_STATUS_TIMEOUT` | `2s` | Durasi Go | Timeout request HTTP saat API memeriksa status layanan pendamping. |
+| `SYSTEM_STATUS_TIMEOUT` | `2s` | Durasi | Timeout request HTTP saat API memeriksa status layanan pendamping. |
 
 ### 7.2 Otomatisasi Billing, Addon, Plan Change & RADIUS Expiry
 
@@ -136,7 +136,7 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 | --- | --- | --- | --- |
 | `BILLING_AUTOMATION_INTERVAL_SECONDS` | `300` (5 menit) | Detik | Interval sweep siklus hidup invoice. |
 | `BILLING_AUTOMATION_BATCH_SIZE` | `100` | Integer | Jumlah maksimum langganan/invoice yang dimuat per batch. |
-| `BILLING_AUTOMATION_BATCH_PAUSE` | `50ms` | Durasi Go | Jeda kooperatif setelah satu batch penuh selesai agar tidak membebani DB. |
+| `BILLING_AUTOMATION_BATCH_PAUSE` | `50ms` | Durasi | Jeda kooperatif setelah satu batch penuh selesai agar tidak membebani DB. |
 | `BILLING_AUTOMATION_CONCURRENCY` | `2` (maks `32`) | Integer | Jumlah organisasi yang diproses paralel untuk otomatisasi billing. |
 | `INVOICE_CATCHUP_MAX_PERIODS` | `24` | Integer | Batas maksimum periode invoice yang dikejar dalam satu proses catch-up langganan. |
 | `SUBSCRIPTION_ADDON_INTERVAL_SECONDS` | `60` | Detik | Interval sweep otomatisasi addon langganan. |
