@@ -3,108 +3,132 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="robots" content="noindex" />
-  <!-- UBAH: judul tab browser -->
-  <title>Layanan Internet Diisolir | Nama ISP Anda</title>
-  <link rel="icon" href="logo.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#ffffff" />
+  <title>Layanan Internet Diisolir</title>
+  <!--
+    Halaman Isolir RadBill (Offline-Ready).
+    Ubah nama ISP, teks, dan nomor kontak melalui file config.js di folder ini.
+  -->
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <main class="page">
+  <main class="isolir-card">
+    <!-- Top Brand Header -->
+    <header class="card-header">
+      <div class="brand">
+        <div class="brand-mark" id="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M5 12.5C11.2 7.2 20.8 7.2 27 12.5" stroke="#dc1f3d" stroke-width="2.6" stroke-linecap="round" />
+            <path d="M9.5 17.2C13.2 14 18.8 14 22.5 17.2" stroke="#dc1f3d" stroke-width="2.6" stroke-linecap="round" />
+            <circle cx="16" cy="22.5" r="2.5" fill="#dc1f3d" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name" id="brand-name">RadBill Fiber</div>
+          <div class="brand-tagline" id="brand-tagline">Aktivitas Tanpa Batas</div>
+        </div>
+      </div>
 
-    <!-- ============================================================
-         HEADER: logo dan nama ISP
-         Ganti logo.svg dengan logo Anda (boleh .png/.jpg, sesuaikan src).
-         ============================================================ -->
-    <header class="brand">
-      <img class="brand-logo" src="logo.svg" alt="" width="44" height="44" />
-      <div>
-        <!-- UBAH: nama ISP -->
-        <p class="brand-name">Nama ISP Anda</p>
-        <!-- UBAH: slogan / keterangan singkat (boleh dihapus) -->
-        <p class="brand-tagline">Internet cepat dan stabil untuk rumah Anda</p>
+      <div class="status-badge" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="status-badge">Status: Layanan Diisolir</span>
       </div>
     </header>
 
-    <!-- ============================================================
-         PESAN UTAMA
-         ============================================================ -->
-    <section class="card hero">
-      <div class="hero-icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M2 8.5A16 16 0 0 1 22 8.5" />
-          <path d="M5.5 12.5a11 11 0 0 1 13 0" />
-          <path d="M9.5 16.5a5.5 5.5 0 0 1 5 0" />
-          <circle cx="12" cy="19" r="1" fill="currentColor" stroke="none" />
-          <path d="M4 4l16 16" />
-        </svg>
-      </div>
-      <span class="badge">Layanan diisolir</span>
-      <h1>Akses internet Anda sedang dibatasi</h1>
-      <p class="lead">
-        Layanan internet Anda untuk sementara diisolir karena tagihan belum dibayar
-        atau masa aktif layanan telah berakhir.
-      </p>
-    </section>
+    <!-- Main Split Content -->
+    <section class="card-body">
+      <div class="main-grid">
+        <!-- Left: Clean Vector Illustration -->
+        <div class="illustration-wrap" aria-hidden="true">
+          <svg class="illustration-svg" viewBox="0 0 340 270" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Soft backdrop -->
+            <ellipse cx="170" cy="236" rx="126" ry="14" fill="#eef2f7" />
+            <circle cx="165" cy="132" r="98" fill="#f8fafc" />
 
-    <!-- ============================================================
-         LANGKAH MENGAKTIFKAN KEMBALI
-         ============================================================ -->
-    <section class="card">
-      <h2>Cara mengaktifkan kembali</h2>
-      <ol class="steps">
-        <li>Lakukan pembayaran tagihan melalui salah satu cara di bawah.</li>
-        <li>Simpan bukti pembayaran Anda.</li>
-        <li>Setelah pembayaran terkonfirmasi, internet aktif kembali secara otomatis.
-            Jika belum, matikan lalu nyalakan kembali router/modem Anda.</li>
-      </ol>
-    </section>
+            <!-- Browser window -->
+            <rect x="44" y="64" width="214" height="148" rx="14" fill="#e2e8f0" />
+            <rect x="44" y="64" width="214" height="28" rx="14" fill="#cbd5e1" />
+            <rect x="44" y="80" width="214" height="12" fill="#cbd5e1" />
+            <circle cx="62" cy="78" r="4" fill="#ffffff" />
+            <circle cx="76" cy="78" r="4" fill="#ffffff" />
+            <circle cx="90" cy="78" r="4" fill="#ffffff" />
+            <rect x="64" y="110" width="90" height="10" rx="5" fill="#cbd5e1" />
+            <rect x="64" y="130" width="64" height="10" rx="5" fill="#cbd5e1" />
+            <rect x="64" y="156" width="112" height="34" rx="8" fill="#f1f5f9" />
 
-    <!-- ============================================================
-         CARA PEMBAYARAN
-         Tambah, ubah, atau hapus blok <div class="pay-item"> sesuai kebutuhan.
-         ============================================================ -->
-    <section class="card">
-      <h2>Cara pembayaran</h2>
-      <div class="pay-list">
-        <!-- UBAH: rekening bank -->
-        <div class="pay-item">
-          <p class="pay-label">Transfer Bank</p>
-          <p class="pay-value">Bank ABC &middot; 000-000-0000</p>
-          <p class="pay-note">a.n. Nama Pemilik Rekening</p>
+            <!-- Lightning accents -->
+            <path d="M98 28L116 58L104 56L114 80L90 50L102 52L98 28Z" fill="#dc1f3d" />
+            <path d="M248 22L236 52L247 50L232 76L258 44L246 46L248 22Z" fill="#dc1f3d" />
+
+            <!-- Central Warning Triangle -->
+            <path
+              d="M178 48C183 39.5 195 39.5 200 48L276 178C281 186.5 275 197 265 197H113C103 197 97 186.5 102 178L178 48Z"
+              fill="#ffffff"
+              stroke="#dc1f3d"
+              stroke-width="11"
+              stroke-linejoin="round"
+            />
+            <rect x="181" y="92" width="16" height="54" rx="8" fill="#dc1f3d" />
+            <circle cx="189" cy="166" r="9.5" fill="#dc1f3d" />
+
+            <!-- Small router / signal indicator bottom left -->
+            <rect x="26" y="196" width="76" height="24" rx="8" fill="#1e293b" />
+            <circle cx="42" cy="208" r="3" fill="#dc1f3d" />
+            <circle cx="54" cy="208" r="3" fill="#94a3b8" />
+            <circle cx="66" cy="208" r="3" fill="#94a3b8" />
+            <path d="M84 196V176" stroke="#1e293b" stroke-width="4" stroke-linecap="round" />
+          </svg>
         </div>
-        <!-- UBAH: pembayaran tunai / loket -->
-        <div class="pay-item">
-          <p class="pay-label">Bayar di kantor</p>
-          <p class="pay-value">Jl. Contoh No. 1, Kota Anda</p>
-          <p class="pay-note">Senin&ndash;Sabtu, 08.00&ndash;17.00</p>
+
+        <!-- Right: Clear Info & 3 Solutions -->
+        <div>
+          <h1 class="headline" id="headline">Layanan internet Anda untuk sementara sedang diisolir</h1>
+          <p class="subheadline" id="subheadline">
+            Akses internet dibatasi sementara karena terdapat tagihan yang belum diselesaikan.
+          </p>
+
+          <h2 class="solution-title" id="solution-heading">Ini solusi buat Anda:</h2>
+          <div class="solution-box" id="solution-list">
+            <div class="solution-item">
+              <span class="solution-num">1</span>
+              <span>Lakukan pembayaran tagihan melalui channel pembayaran resmi yang tersedia.</span>
+            </div>
+            <div class="solution-item">
+              <span class="solution-num">2</span>
+              <span>Selalu simpan atau screenshot bukti pembayaran Anda.</span>
+            </div>
+            <div class="solution-item">
+              <span class="solution-num">3</span>
+              <span>Layanan aktif otomatis dalam 1–5 menit setelah lunas. Jika belum aktif, kirim bukti bayar ke CS kami.</span>
+            </div>
+          </div>
         </div>
       </div>
-      <!--
-        OPSIONAL: tombol ke portal pelanggan. Aktifkan hanya bila domain portal
-        mengarah ke IP server RadBill yang sama (bukan lewat Cloudflare proxy
-        atau tunnel), karena pelanggan yang diisolir hanya bisa menjangkau IP itu.
 
-      <a class="button" href="https://domain-anda/portal/">Buka portal pelanggan</a>
-      -->
+      <!-- Bottom Callout Banner -->
+      <div class="callout-banner">
+        <p class="callout-text" id="banner-text">
+          Sudah bayar tepat waktu, tapi layanan masih terisolir? Hubungi layanan pelanggan kami.
+        </p>
+      </div>
+
+      <!-- Contact Info -->
+      <div class="action-strip">
+        <div class="contact-info" id="contact-info"></div>
+      </div>
     </section>
 
-    <!-- ============================================================
-         KONTAK
-         Catatan: saat diisolir, aplikasi seperti WhatsApp tidak bisa dipakai
-         lewat jaringan ini. Tampilkan nomor agar bisa dihubungi lewat
-         telepon/SMS atau dari jaringan lain.
-         ============================================================ -->
-    <section class="card contact">
-      <h2>Butuh bantuan?</h2>
-      <!-- UBAH: nomor layanan pelanggan -->
-      <p>Telepon / WhatsApp: <a href="tel:+620000000000">0800-0000-0000</a></p>
-      <!-- UBAH: jam layanan (boleh dihapus) -->
-      <p class="muted">Layanan pelanggan: setiap hari, 08.00&ndash;21.00</p>
-    </section>
-
-    <!-- UBAH: teks kaki halaman -->
-    <footer class="footer">&copy; Nama ISP Anda</footer>
+    <!-- Minimal Footer -->
+    <footer class="card-footer">
+      <span id="footer-left">RadBill Billing System</span>
+      <span id="footer-right">#LayananInternetAnda</span>
+    </footer>
   </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">Berhasil disalin</div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
