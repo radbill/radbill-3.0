@@ -16,7 +16,7 @@ Jika PostgreSQL berjalan di container (`compose.postgresql.yml`), lihat bagian
 | **Database Engine** | PostgreSQL native di host Linux (dipasang Installer) |
 | **Nama Database / Role** | `radbill` / `radbill` (owner) |
 | **Format Backup** | Custom Archive Compressed (`-Fc`) via `pg_dump` sebagai user `postgres` |
-| **Yang dikecualikan** | Isi tabel cache ACS UNLOGGED (`acs_device_parameters`, `acs_unsupported_paths`); strukturnya tetap ikut |
+| **Yang dikecualikan** | Isi tabel cache ACS UNLOGGED (`acs_device_documents`, `acs_device_sync_cache`, `acs_unsupported_paths`); strukturnya tetap ikut |
 | **Penyimpanan Lokal** | `/var/backups/radbill/daily/` (Retensi: 7 hari) |
 | **Penyimpanan Cloud** | Cloudflare R2 (S3-Compatible), bucket privat tanpa enkripsi tambahan |
 | **Bucket / Folder R2** | `<NAMA_BUCKET>` / `radbill/` |
@@ -163,7 +163,7 @@ dengan opsi `pg_dump --no-unlogged-table-data` (opsi yang sama dengan Updater):
 
 | Tabel | Ikut backup? | Keterangan |
 | :--- | :--- | :--- |
-| `acs_device_parameters` | Struktur saja | Cache parameter modem, dibaca ulang saat Inform berikutnya |
+| `acs_device_documents`, `acs_device_sync_cache` | Struktur saja | Cache dokumen parameter & ringkasan sync modem, dibaca ulang saat Inform berikutnya |
 | `acs_unsupported_paths` | Struktur saja | Cache path yang tidak didukung modem |
 | `acs_devices` | **Ya** | Berisi kredensial Connection Request terenkripsi per modem |
 | `acs_org_settings`, `acs_tasks`, `acs_faults` | **Ya** | Konfigurasi dan riwayat ACS |
@@ -174,13 +174,14 @@ berupa tabel biasa, sehingga cache tetap ikut ter-backup. Periksa sekali:
 
 ```bash
 sudo -u postgres psql -d radbill -Atc \
-  "SELECT relname, relpersistence FROM pg_class WHERE relname IN ('acs_device_parameters','acs_unsupported_paths');"
+  "SELECT relname, relpersistence FROM pg_class WHERE relname IN ('acs_device_documents','acs_device_sync_cache','acs_unsupported_paths');"
 ```
 
 Nilai `u` berarti UNLOGGED (benar). Jika masih `p`, ubah dengan:
 
 ```sql
-ALTER TABLE acs_device_parameters SET UNLOGGED;
+ALTER TABLE acs_device_documents SET UNLOGGED;
+ALTER TABLE acs_device_sync_cache SET UNLOGGED;
 ALTER TABLE acs_unsupported_paths SET UNLOGGED;
 ```
 
@@ -195,6 +196,7 @@ akan terisi kembali setelah setiap modem melakukan Inform. Detail lengkap ada di
 ```bash
 #!/bin/bash
 set -euo pipefail
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 # ================= Konfigurasi =================
 DB_NAME="radbill"
@@ -226,9 +228,9 @@ echo "[$(date)] Memulai backup database: ${DB_NAME}..."
 # 2. Dump database sebagai user postgres (peer auth, tanpa password).
 #    pg_dump menulis ke stdout dan file dibuat oleh root, karena user postgres
 #    tidak punya akses ke /var/backups/radbill (folder milik root).
-#    --no-unlogged-table-data: isi tabel cache ACS (acs_device_parameters,
-#    acs_unsupported_paths) tidak ikut, hanya strukturnya. Cache dibaca ulang
-#    dari modem pada Inform berikutnya.
+#    --no-unlogged-table-data: isi tabel cache ACS (acs_device_documents,
+#    acs_device_sync_cache, acs_unsupported_paths) tidak ikut, hanya strukturnya.
+#    Cache dibaca ulang dari modem pada Inform berikutnya.
 #    Dump ditulis ke .part dulu agar file setengah jadi tidak dianggap backup valid.
 trap 'rm -f "${DB_FILE}.part"' EXIT
 runuser -u postgres -- pg_dump -Fc --no-unlogged-table-data -d "${DB_NAME}" > "${DB_FILE}.part"
@@ -269,10 +271,11 @@ sudo chown root:root /usr/local/sbin/radbill-backup-db.sh
 sudo chmod 0750 /usr/local/sbin/radbill-backup-db.sh
 ```
 
-Uji sekali secara manual sebelum dijadwalkan:
+Uji sekali secara manual (sekaligus simulasi environment `cron` yang `PATH`-nya minim)
+sebelum dijadwalkan:
 
 ```bash
-sudo /usr/local/sbin/radbill-backup-db.sh
+sudo env -i HOME=/root PATH=/usr/bin:/bin /usr/local/sbin/radbill-backup-db.sh
 ```
 
 ---
@@ -392,8 +395,8 @@ Jika server rusak total atau data lokal sudah terhapus:
    sudo journalctl -u radbill-api -n 100 --no-pager
    ```
    Saat startup, API menjalankan migrasi skema sehingga backup dari versi lama akan
-   dinaikkan ke skema versi terpasang. Tabel cache ACS (`acs_device_parameters`,
-   `acs_unsupported_paths`) kosong setelah restore dan terisi lagi saat modem Inform.
+   dinaikkan ke skema versi terpasang. Tabel cache ACS (`acs_device_documents`,
+   `acs_device_sync_cache`, `acs_unsupported_paths`) kosong setelah restore dan terisi lagi saat modem Inform.
 
 9. **Bersihkan file sementara:**
    ```bash
@@ -415,6 +418,8 @@ Jika server rusak total atau data lokal sudah terhapus:
 ### Memeriksa Riwayat Log Backup
 ```bash
 sudo tail -n 50 /var/log/radbill/backup-db.log
+# Jika backup-db.log kosong karena sudah di-rotate oleh logrotate:
+sudo zcat -f /var/log/radbill/backup-db.log* | tail -n 50
 ```
 
 ### Menjalankan Backup Manual
@@ -450,6 +455,7 @@ rclone size r2:<NAMA_BUCKET>/radbill
 
 | Gejala | Penyebab & Solusi |
 | :--- | :--- |
+| `runuser: command not found` di log cron | `PATH` bawaan `cron` hanya `/usr/bin:/bin` (tanpa `/usr/sbin`). Pastikan baris `export PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"` ada di atas script backup. |
 | `pg_dump: error: server version mismatch` | Versi `pg_dump` lebih lama dari server. Pasang `postgresql-client` versi yang sesuai. |
 | `NotImplemented: Not Implemented` (501) saat upload | rclone dari `apt` terlalu lama. Pasang versi resmi (bagian 3.A). |
 | `AccessDenied` saat `rclone lsd r2:` | Normal jika token dibatasi ke satu bucket. Uji dengan `rclone ls r2:<NAMA_BUCKET>/radbill`. |
