@@ -41,16 +41,16 @@ Jika PostgreSQL berjalan di container (`compose.postgresql.yml`), lihat bagian
 
 ```mermaid
 flowchart TD
-    A[Cron Daemon 02:00] -->|Jalankan Script| B[/usr/local/sbin/radbill-backup-db.sh]
-    B --> C[pg_dump -Fc --no-unlogged-table-data radbill]
-    C --> D[Simpan ke /var/backups/radbill/daily/*.dump]
-    B --> E[tar /etc/radbill + /var/lib/radbill]
-    D --> F[rclone copy ke r2:BUCKET/radbill/db]
-    E --> G[rclone copy ke r2:BUCKET/radbill/files]
-    F --> H[Rotasi Lokal: Hapus file > 7 hari]
+    A["Cron Daemon 02:00"] -->|Jalankan Script| B["/usr/local/sbin/radbill-backup-db.sh"]
+    B --> C["pg_dump -Fc --no-unlogged-table-data radbill"]
+    C --> D["Simpan ke /var/backups/radbill/daily/*.dump"]
+    B --> E["tar /etc/radbill + /var/lib/radbill"]
+    D --> F["rclone copy ke r2:BUCKET/radbill/db"]
+    E --> G["rclone copy ke r2:BUCKET/radbill/files"]
+    F --> H["Rotasi Lokal: Hapus file > 7 hari"]
     G --> H
-    H --> I[Rotasi R2: Hapus objek > 30 hari]
-    I --> J[Tulis status ke /var/log/radbill/backup-db.log]
+    H --> I["Rotasi R2: Hapus objek > 30 hari"]
+    I --> J["Tulis status ke /var/log/radbill/backup-db.log"]
 ```
 
 ---
