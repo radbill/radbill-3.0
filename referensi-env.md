@@ -213,6 +213,8 @@ Validasi batas nilai dan budget memori (maksimum 512 MiB untuk gabungan queue + 
 
 ## 9. Push Notification Firebase (FCM)
 
+### 9.1 Kredensial & Aktivasi FCM
+
 Saat `FCM_ENABLED=true`, seluruh variabel `FIREBASE_*` dan kredensial Firebase Admin wajib tersedia agar startup readiness check push notification lulus.
 
 | Variabel | Default (Kode) | Fungsi |
@@ -226,6 +228,20 @@ Saat `FCM_ENABLED=true`, seluruh variabel `FIREBASE_*` dan kredensial Firebase A
 | `FIREBASE_APP_ID` | `""` | App ID aplikasi web Firebase. |
 | `FIREBASE_VAPID_PUBLIC_KEY` | `""` | Public key VAPID untuk web push subscription. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | `""` | Path file JSON service account Firebase Admin SDK (alternatif: Application Default Credentials / workload identity). |
+
+### 9.2 Housekeeping & Pruning Token Push (Worker)
+
+Loop housekeeping `push-installation-cleanup` berjalan otomatis pada proses `worker` untuk menonaktifkan token *stale* yang sudah lama tidak aktif/berhasil terkirim, lalu menghapus permanen baris instalasi nonaktif yang melewati masa retensi.
+
+| Variabel | Default (Kode) | Format | Fungsi |
+| --- | --- | --- | --- |
+| `PUSH_INSTALLATION_CLEANUP_ENABLED` | `true` | `true` / `false` | Mengaktifkan loop housekeeping pembersihan token push FCM di worker. |
+| `PUSH_INSTALLATION_CLEANUP_INTERVAL` | `6h` | Durasi | Interval eksekusi sweep pembersihan token push. |
+| `PUSH_INSTALLATION_STALE_DAYS` | `180` | Integer (hari, min `1`) | Batas hari tanpa aktivitas (`last_seen_at` & `last_success_at`) sebelum token aktif ditandai nonaktif (`stale`). |
+| `PUSH_INSTALLATION_INACTIVE_RETENTION_DAYS` | `90` | Integer (hari, min `1`) | Masa retensi baris token nonaktif (`active = FALSE`) sebelum dihapus permanen dari database. |
+| `PUSH_INSTALLATION_CLEANUP_BATCH_SIZE` | `500` | Integer | Jumlah maksimum baris yang diproses per batch per organisasi. |
+| `PUSH_INSTALLATION_CLEANUP_MAX_BATCHES` | `20` | Integer | Batas maksimum batch per organisasi dalam satu siklus sweep. |
+| `PUSH_INSTALLATION_CLEANUP_BATCH_PAUSE` | `100ms` | Durasi | Jeda antar batch pembersihan untuk menjaga beban I/O database. |
 
 ---
 
@@ -374,7 +390,18 @@ Digunakan untuk integrasi menu **Platform > Pembaruan Sistem**.
 
 ---
 
-## 17. AI Assistant (CS AI WhatsApp — Platform Default)
+## 17. Frontend Web (`web` & `customer-web`)
+
+Dibaca saat proses **build** oleh Vite (`import.meta.env`).
+
+| Variabel | Default (Kode) | Proyek | Fungsi |
+| --- | --- | --- | --- |
+| `VITE_API_BASE_URL` | `/api` | `web` (Admin Dashboard) | Base URL API backend yang dipanggil oleh admin frontend. |
+| `VITE_API_URL` | `/api` | `customer-web` (Portal Pelanggan) | Base URL API backend yang dipanggil oleh portal pelanggan. |
+
+---
+
+## 18. AI Assistant (CS AI WhatsApp — Platform Default)
 
 Digunakan oleh API RadBill sebagai kredensial LLM default level server/platform untuk organisasi yang memilih mode kredensial **`platform`** (Hybrid). Organisasi yang memilih mode **`byok`** menggunakan kredensial terenkripsi masing-masing (dienkripsi dengan `CREDENTIAL_ENCRYPTION_KEY`).
 
